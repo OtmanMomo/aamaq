@@ -26,9 +26,9 @@
   #fallback h1 { font-size:clamp(3rem,12vw,6rem); font-weight:800; }
   .scroll-space { height:600vh; position:relative; z-index:2; pointer-events:none; }
   .panel {
-    position:absolute; left:0; right:0;
+    position:fixed; inset:0;
     display:flex; flex-direction:column; align-items:center; justify-content:center;
-    text-align:center; padding:0 1.5rem; height:100vh;
+    text-align:center; padding:0 1.5rem;
     opacity:0; transition:opacity .2s linear;
     text-shadow:0 2px 24px rgba(0,20,50,.8);
   }
@@ -54,24 +54,24 @@
 <div id="vignette"></div>
 
 <div class="scroll-space">
-  <section class="panel" style="top:0" data-at="0.00" data-span="0.10">
+  <section class="panel" data-at="0.00" data-span="0.10">
     <h1>أَعْمَاق</h1>
     <p>رحلة غامرة إلى عالمٍ تحت الماء</p>
     <div class="hint">انزل ببطء<span class="arrow">↓</span></div>
   </section>
-  <section class="panel" style="top:150vh" data-at="0.25" data-span="0.12">
+  <section class="panel" data-at="0.25" data-span="0.12">
     <h2>هنا يبدأ الصمت</h2>
     <p>أشعة الشمس تذوب في الزرقة، والشعاب المرجانية تنبض بالحياة</p>
   </section>
-  <section class="panel" style="top:300vh" data-at="0.50" data-span="0.12">
+  <section class="panel" data-at="0.50" data-span="0.12">
     <h2>مدار الأسماك</h2>
     <p>مئات الأجسام الصغيرة تتحرك كأنها عقلٌ واحد</p>
   </section>
-  <section class="panel" style="top:450vh" data-at="0.75" data-span="0.12">
+  <section class="panel" data-at="0.75" data-span="0.12">
     <h2>الأعماق السحيقة</h2>
     <p>حيث تضيء قناديل البحر دربها الخاص في العتمة</p>
   </section>
-  <section class="panel" style="top:500vh;height:100vh" data-at="0.90" data-span="0.06" data-stick="1">
+  <section class="panel" data-at="0.90" data-span="0.06" data-stick="1">
     <h2>القاع</h2>
     <p>وصلت. تنفّس.</p>
     <div class="credit">صُنع بحب في المغرب · Three.js · مشروع عتمان</div>
