@@ -71,7 +71,7 @@
     <h2>الأعماق السحيقة</h2>
     <p>حيث تضيء قناديل البحر دربها الخاص في العتمة</p>
   </section>
-  <section class="panel" style="top:560vh" data-at="0.94" data-span="0.06">
+  <section class="panel" style="top:500vh;height:100vh" data-at="0.90" data-span="0.06" data-stick="1">
     <h2>القاع</h2>
     <p>وصلت. تنفّس.</p>
     <div class="credit">صُنع بحب في المغرب · Three.js · مشروع عتمان</div>
@@ -180,7 +180,7 @@ function scatterOnBed(n, rMin, rMax) {
   return arr;
 }
 {
-  const spots = scatterOnBed(isMobile ? 90 : 160, 6, 60);
+  const spots = scatterOnBed(isMobile ? 90 : 160, 16, 65);
   const branchGeo = new THREE.CylinderGeometry(0.06, 0.22, 1, 5, 1);
   branchGeo.translate(0, 0.5, 0);
   const tipGeo = new THREE.SphereGeometry(0.16, 6, 5);
@@ -318,6 +318,7 @@ function onScroll() {
   scrollP = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
   for (const el of panels) {
     const at = parseFloat(el.dataset.at), span = parseFloat(el.dataset.span);
+    if (el.dataset.stick && scrollP >= at) { el.style.opacity = '1'; continue; }
     const d = Math.abs(scrollP - at);
     el.style.opacity = d < span ? String(1 - (d/span)*(d/span)) : '0';
   }
@@ -357,10 +358,10 @@ function tick() {
   scene.fog.density = 0.026 + scrollP*0.012;
 
   // camera: descent + drift
-  const camY = 2 - scrollP*30;
+  const camY = 2 - scrollP*21;
   camera.position.x = Math.sin(t*0.12)*2.2 + px*3;
   camera.position.y = camY + Math.sin(t*0.3)*0.5 - py*2;
-  camera.position.z = 14 - scrollP*6 + Math.cos(t*0.1)*1.2;
+  camera.position.z = 12 - scrollP*5 + Math.cos(t*0.1)*1.2;
   camTarget.set(Math.sin(t*0.07)*3, camY - 2.5, -6);
   camera.lookAt(camTarget);
 
