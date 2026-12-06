@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>أَعْمَاق | رحلة تحت الماء</title>
+<meta name="description" content="تجربة ثلاثية الأبعاد غامرة في أعماق المحيط">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;500;800&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior:auto; }
+  body {
+    font-family:'Tajawal', sans-serif;
+    background:#04101f;
+    color:#eaf6ff;
+    overflow-x:hidden;
+  }
+  #scene { position:fixed; inset:0; width:100%; height:100%; display:block; z-index:1; }
+  #fallback {
+    position:fixed; inset:0; z-index:0;
+    background:linear-gradient(180deg,#0a3a63 0%,#062441 35%,#0a1230 70%,#05030f 100%);
+    display:flex; align-items:center; justify-content:center; text-align:center; padding:2rem;
+  }
+  #fallback h1 { font-size:clamp(3rem,12vw,6rem); font-weight:800; }
+  .scroll-space { height:600vh; position:relative; z-index:2; pointer-events:none; }
+  .panel {
+    position:absolute; left:0; right:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:0 1.5rem; height:100vh;
+    opacity:0; transition:opacity .2s linear;
+    text-shadow:0 2px 24px rgba(0,20,50,.8);
+  }
+  .panel h1 { font-size:clamp(3.4rem,14vw,8rem); font-weight:800; letter-spacing:.02em;
+    background:linear-gradient(180deg,#bfeaff,#5db9f0 60%,#2a7fc4);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 4px 30px rgba(60,160,255,.45));
+  }
+  .panel h2 { font-size:clamp(1.8rem,7vw,3.4rem); font-weight:800; color:#d8f1ff; }
+  .panel p { font-size:clamp(1.05rem,4.2vw,1.5rem); font-weight:300; color:#a8d4f0; max-width:34ch; margin-top:1rem; line-height:1.9; }
+  .hint { margin-top:2.4rem; font-size:1rem; color:#7fc4ef; animation:bob 2.2s ease-in-out infinite; }
+  .hint .arrow { display:block; font-size:1.8rem; margin-top:.3rem; }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(10px)} }
+  .credit { font-size:.85rem; color:#6f9dc4; margin-top:2rem; font-weight:300; }
+  #vignette { position:fixed; inset:0; z-index:3; pointer-events:none;
+    background:radial-gradient(ellipse at center, transparent 55%, rgba(2,6,18,.55) 100%); }
+</style>
+</head>
+<body>
+
+<div id="fallback"><div><h1>أَعْمَاق</h1><p style="margin-top:1rem;color:#a8d4f0">رحلة إلى قاع المحيط</p></div></div>
+<canvas id="scene"></canvas>
+<div id="vignette"></div>
+
+<div class="scroll-space">
+  <section class="panel" style="top:0" data-at="0.00" data-span="0.10">
+    <h1>أَعْمَاق</h1>
+    <p>رحلة غامرة إلى عالمٍ تحت الماء</p>
+    <div class="hint">انزل ببطء<span class="arrow">↓</span></div>
+  </section>
+  <section class="panel" style="top:150vh" data-at="0.25" data-span="0.12">
+    <h2>هنا يبدأ الصمت</h2>
+    <p>أشعة الشمس تذوب في الزرقة، والشعاب المرجانية تنبض بالحياة</p>
+  </section>
+  <section class="panel" style="top:300vh" data-at="0.50" data-span="0.12">
+    <h2>مدار الأسماك</h2>
+    <p>مئات الأجسام الصغيرة تتحرك كأنها عقلٌ واحد</p>
+  </section>
+  <section class="panel" style="top:450vh" data-at="0.75" data-span="0.12">
+    <h2>الأعماق السحيقة</h2>
+    <p>حيث تضيء قناديل البحر دربها الخاص في العتمة</p>
+  </section>
+  <section class="panel" style="top:560vh" data-at="0.94" data-span="0.06">
+    <h2>القاع</h2>
+    <p>وصلت. تنفّس.</p>
+    <div class="credit">صُنع بحب في المغرب · Three.js · مشروع عتمان</div>
+  </section>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+const fallback = document.getElementById('fallback');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({
+    canvas: document.getElementById('scene'),
+    antialias: window.devicePixelRatio < 2,
+    powerPreference: 'high-performance'
+  });
+} catch (e) {
+  throw e; // fallback stays visible
+}
+fallback.style.display = 'none';
+
+const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent) || window.innerWidth < 700;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+
+const scene = new THREE.Scene();
+const colSurface = new THREE.Color(0x0a3a63);
+const colMid     = new THREE.Color(0x072545);
+const colDeep    = new THREE.Color(0x0a0a26);
+scene.background = colSurface.clone();
+scene.fog = new THREE.FogExp2(0x0a3a63, 0.028);
+
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 220);
+camera.position.set(0, 2, 14);
+
+// ---------- lights ----------
+scene.add(new THREE.AmbientLight(0x335577, 1.1));
+const sun = new THREE.DirectionalLight(0x9fd4ff, 1.6);
+sun.position.set(5, 30, 5);
+scene.add(sun);
+const glow = new THREE.PointLight(0xff7f50, 2.2, 30);
+glow.position.set(0, -18, 0);
+scene.add(glow);
+
+// ---------- helpers ----------
+function radialTexture(inner, outer) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32,32,0,32,32,32);
+  grad.addColorStop(0, inner); grad.addColorStop(1, outer);
+  g.fillStyle = grad; g.fillRect(0,0,64,64);
+  const t = new THREE.CanvasTexture(c); return t;
+}
+const bubbleTex = radialTexture('rgba(255,255,255,0.9)','rgba(255,255,255,0)');
+const snowTex   = radialTexture('rgba(200,230,255,0.8)','rgba(200,230,255,0)');
+
+// ---------- light rays ----------
+const rayGroup = new THREE.Group();
+{
+  const c = document.createElement('canvas'); c.width = 64; c.height = 256;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0,0,0,256);
+  grad.addColorStop(0,'rgba(160,220,255,0.55)');
+  grad.addColorStop(1,'rgba(160,220,255,0)');
+  g.fillStyle = grad; g.fillRect(0,0,64,256);
+  const tex = new THREE.CanvasTexture(c);
+  const mat = new THREE.MeshBasicMaterial({ map:tex, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide });
+  for (let i = 0; i < 7; i++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(3 + Math.random()*4, 55), mat.clone());
+    m.position.set((Math.random()-0.5)*40, 22, (Math.random()-0.5)*30 - 5);
+    m.rotation.z = (Math.random()-0.5)*0.35;
+    m.material.opacity = 0.25 + Math.random()*0.3;
+    m.userData.phase = Math.random()*Math.PI*2;
+    rayGroup.add(m);
+  }
+}
+scene.add(rayGroup);
+
+// ---------- seabed ----------
+{
+  const geo = new THREE.PlaneGeometry(160, 160, 48, 48);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i);
+    pos.setZ(i, Math.sin(x*0.25)*Math.cos(y*0.22)*1.2 + Math.sin(x*0.05+y*0.07)*2.2);
+  }
+  geo.computeVertexNormals();
+  const bed = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color:0x123049, roughness:1, metalness:0 }));
+  bed.rotation.x = -Math.PI/2; bed.position.y = -30;
+  scene.add(bed);
+}
+
+// ---------- corals (instanced) ----------
+const coralPalette = [0xff6f61, 0xff9e6d, 0xff5e8a, 0xc86bff, 0x7be0c3, 0xffb3c1];
+function scatterOnBed(n, rMin, rMax) {
+  const arr = [];
+  for (let i = 0; i < n; i++) {
+    const a = Math.random()*Math.PI*2, r = rMin + Math.random()*(rMax-rMin);
+    arr.push([Math.cos(a)*r, Math.sin(a)*r]);
+  }
+  return arr;
+}
+{
+  const spots = scatterOnBed(isMobile ? 90 : 160, 6, 60);
+  const branchGeo = new THREE.CylinderGeometry(0.06, 0.22, 1, 5, 1);
+  branchGeo.translate(0, 0.5, 0);
+  const tipGeo = new THREE.SphereGeometry(0.16, 6, 5);
+  const branchMat = new THREE.MeshStandardMaterial({ roughness:0.7, emissiveIntensity:0.55 });
+  const tipMat = new THREE.MeshStandardMaterial({ roughness:0.5, emissiveIntensity:1.4 });
+  const branches = new THREE.InstancedMesh(branchGeo, branchMat, spots.length * 4);
+  const tips = new THREE.InstancedMesh(tipGeo, tipMat, spots.length * 4);
+  const dummy = new THREE.Object3D();
+  const col = new THREE.Color();
+  let bi = 0, ti = 0;
+  for (const [x, z] of spots) {
+    const baseCol = col.setHex(coralPalette[(Math.random()*coralPalette.length)|0]).clone();
+    const nBranch = 2 + (Math.random()*3|0);
+    const bedY = -30 + Math.sin(x*0.25)*Math.cos(z*0.22)*1.2 + Math.sin(x*0.05+z*0.07)*2.2;
+    for (let b = 0; b < nBranch && bi < branches.count; b++) {
+      const h = 0.8 + Math.random()*2.2;
+      dummy.position.set(x + (Math.random()-0.5)*0.7, bedY, z + (Math.random()-0.5)*0.7);
+      dummy.rotation.set((Math.random()-0.5)*0.8, Math.random()*Math.PI, (Math.random()-0.5)*0.8);
+      dummy.scale.set(1, h, 1);
+      dummy.updateMatrix();
+      branches.setMatrixAt(bi, dummy.matrix);
+      branches.setColorAt(bi, baseCol);
+      bi++;
+      // tip
+      const tipPos = new THREE.Vector3(0, 1, 0).applyMatrix4(dummy.matrix);
+      dummy.position.copy(tipPos);
+      dummy.rotation.set(0,0,0);
+      const s = 0.7 + Math.random()*0.9;
+      dummy.scale.set(s,s,s);
+      dummy.updateMatrix();
+      tips.setMatrixAt(ti, dummy.matrix);
+      tips.setColorAt(ti, baseCol.clone().offsetHSL(0, 0.1, 0.15));
+      ti++;
+    }
+  }
+  branches.count = bi; tips.count = ti;
+  branches.instanceMatrix.needsUpdate = true; tips.instanceMatrix.needsUpdate = true;
+  if (branches.instanceColor) branches.instanceColor.needsUpdate = true;
+  if (tips.instanceColor) tips.instanceColor.needsUpdate = true;
+  scene.add(branches); scene.add(tips);
+}
+
+// ---------- fish school (instanced) ----------
+const FISH = isMobile ? 60 : 120;
+let fishMesh;
+const fishData = [];
+{
+  const geo = new THREE.ConeGeometry(0.14, 0.7, 4);
+  geo.rotateX(Math.PI/2);
+  geo.scale(1, 0.45, 1);
+  const mat = new THREE.MeshStandardMaterial({ color:0x9fd8ff, roughness:0.4, metalness:0.55, emissive:0x1a3a55, emissiveIntensity:0.6 });
+  fishMesh = new THREE.InstancedMesh(geo, mat, FISH);
+  for (let i = 0; i < FISH; i++) {
+    fishData.push({
+      r: 4 + Math.random()*9,
+      speed: 0.25 + Math.random()*0.4,
+      phase: Math.random()*Math.PI*2,
+      yOff: (Math.random()-0.5)*4,
+      wob: Math.random()*Math.PI*2
+    });
+  }
+  scene.add(fishMesh);
+}
+
+// ---------- bubbles ----------
+const BUBBLES = isMobile ? 150 : 320;
+let bubbleGeo;
+{
+  bubbleGeo = new THREE.BufferGeometry();
+  const p = new Float32Array(BUBBLES*3), v = new Float32Array(BUBBLES);
+  for (let i = 0; i < BUBBLES; i++) {
+    p[i*3] = (Math.random()-0.5)*60;
+    p[i*3+1] = -30 + Math.random()*55;
+    p[i*3+2] = (Math.random()-0.5)*60;
+    v[i] = 0.6 + Math.random()*1.6;
+  }
+  bubbleGeo.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  bubbleGeo.userData.vel = v;
+  const mat = new THREE.PointsMaterial({ size:0.28, map:bubbleTex, transparent:true, opacity:0.65, depthWrite:false, blending:THREE.AdditiveBlending });
+  scene.add(new THREE.Points(bubbleGeo, mat));
+}
+
+// ---------- marine snow ----------
+const SNOW = isMobile ? 200 : 450;
+{
+  const g = new THREE.BufferGeometry();
+  const p = new Float32Array(SNOW*3);
+  for (let i = 0; i < SNOW; i++) {
+    p[i*3] = (Math.random()-0.5)*90;
+    p[i*3+1] = -32 + Math.random()*65;
+    p[i*3+2] = (Math.random()-0.5)*90;
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const mat = new THREE.PointsMaterial({ size:0.09, map:snowTex, transparent:true, opacity:0.5, depthWrite:false });
+  const pts = new THREE.Points(g, mat);
+  pts.userData.isSnow = true;
+  scene.add(pts);
+}
+
+// ---------- jellyfish ----------
+const jellies = [];
+{
+  const JN = isMobile ? 4 : 7;
+  const bellGeo = new THREE.SphereGeometry(0.9, 12, 8, 0, Math.PI*2, 0, Math.PI*0.55);
+  const tentGeo = new THREE.CylinderGeometry(0.02, 0.008, 2.4, 4);
+  tentGeo.translate(0, -1.2, 0);
+  for (let i = 0; i < JN; i++) {
+    const grp = new THREE.Group();
+    const hue = 0.75 + Math.random()*0.15;
+    const col = new THREE.Color().setHSL(hue, 0.85, 0.65);
+    const bell = new THREE.Mesh(bellGeo, new THREE.MeshStandardMaterial({
+      color: col, emissive: col, emissiveIntensity: 0.9,
+      transparent: true, opacity: 0.75, roughness: 0.3
+    }));
+    grp.add(bell);
+    for (let t = 0; t < 6; t++) {
+      const tent = new THREE.Mesh(tentGeo, new THREE.MeshBasicMaterial({ color: col, transparent:true, opacity:0.55 }));
+      const a = t/6*Math.PI*2;
+      tent.position.set(Math.cos(a)*0.45, 0, Math.sin(a)*0.45);
+      tent.userData.a = a;
+      grp.add(tent);
+    }
+    grp.position.set((Math.random()-0.5)*36, -14 - Math.random()*12, (Math.random()-0.5)*30 - 4);
+    grp.userData = { phase: Math.random()*Math.PI*2, speed: 0.4 + Math.random()*0.5 };
+    jellies.push(grp);
+    scene.add(grp);
+  }
+}
+
+// ---------- scroll ----------
+const panels = [...document.querySelectorAll('.panel')];
+let scrollP = 0;
+function onScroll() {
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  scrollP = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+  for (const el of panels) {
+    const at = parseFloat(el.dataset.at), span = parseFloat(el.dataset.span);
+    const d = Math.abs(scrollP - at);
+    el.style.opacity = d < span ? String(1 - (d/span)*(d/span)) : '0';
+  }
+}
+window.addEventListener('scroll', onScroll, { passive:true });
+onScroll();
+
+// ---------- pointer parallax ----------
+let px = 0, py = 0;
+window.addEventListener('pointermove', e => {
+  px = (e.clientX / window.innerWidth - 0.5);
+  py = (e.clientY / window.innerHeight - 0.5);
+}, { passive:true });
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ---------- animate ----------
+const clock = new THREE.Clock();
+const dummy = new THREE.Object3D();
+const camTarget = new THREE.Vector3();
+const tmpColor = new THREE.Color();
+
+function tick() {
+  requestAnimationFrame(tick);
+  const t = clock.getElapsedTime();
+  const dt = Math.min(clock.getDelta() + 0.016, 0.05);
+
+  // color journey
+  if (scrollP < 0.5) tmpColor.lerpColors(colSurface, colMid, scrollP*2);
+  else tmpColor.lerpColors(colMid, colDeep, (scrollP-0.5)*2);
+  scene.background.copy(tmpColor);
+  scene.fog.color.copy(tmpColor);
+  scene.fog.density = 0.026 + scrollP*0.012;
+
+  // camera: descent + drift
+  const camY = 2 - scrollP*30;
+  camera.position.x = Math.sin(t*0.12)*2.2 + px*3;
+  camera.position.y = camY + Math.sin(t*0.3)*0.5 - py*2;
+  camera.position.z = 14 - scrollP*6 + Math.cos(t*0.1)*1.2;
+  camTarget.set(Math.sin(t*0.07)*3, camY - 2.5, -6);
+  camera.lookAt(camTarget);
+
+  // rays sway
+  for (const r of rayGroup.children) {
+    r.rotation.z = Math.sin(t*0.2 + r.userData.phase)*0.12;
+    r.material.opacity = 0.18 + Math.sin(t*0.4 + r.userData.phase)*0.12 + 0.15;
+  }
+  rayGroup.visible = scrollP < 0.45;
+
+  // fish
+  const cx = Math.sin(t*0.1)*8, cy = -4 - scrollP*10, cz = -6;
+  for (let i = 0; i < FISH; i++) {
+    const f = fishData[i];
+    const a = t*f.speed + f.phase;
+    dummy.position.set(
+      cx + Math.cos(a)*f.r,
+      cy + f.yOff + Math.sin(t*0.8 + f.wob)*0.4,
+      cz + Math.sin(a)*f.r*0.7
+    );
+    dummy.lookAt(
+      cx + Math.cos(a+0.1)*f.r,
+      cy + f.yOff,
+      cz + Math.sin(a+0.1)*f.r*0.7
+    );
+    dummy.updateMatrix();
+    fishMesh.setMatrixAt(i, dummy.matrix);
+  }
+  fishMesh.instanceMatrix.needsUpdate = true;
+
+  // bubbles rise
+  {
+    const p = bubbleGeo.attributes.position;
+    const v = bubbleGeo.userData.vel;
+    for (let i = 0; i < BUBBLES; i++) {
+      let y = p.getY(i) + v[i]*dt;
+      if (y > 26) y = -30;
+      p.setY(i, y);
+      p.setX(i, p.getX(i) + Math.sin(t*1.5 + i)*0.004);
+    }
+    p.needsUpdate = true;
+  }
+
+  // jellies
+  for (const j of jellies) {
+    const u = j.userData;
+    j.position.y += Math.sin(t*u.speed + u.phase)*0.006;
+    j.position.x += Math.cos(t*0.15 + u.phase)*0.004;
+    const pulse = 1 + Math.sin(t*2*u.speed + u.phase)*0.12;
+    j.children[0].scale.set(pulse, 2-pulse, pulse);
+    for (let k = 1; k < j.children.length; k++) {
+      const tent = j.children[k];
+      tent.rotation.x = Math.sin(t*1.4 + u.phase + tent.userData.a)*0.18;
+      tent.rotation.z = Math.cos(t*1.2 + u.phase + tent.userData.a)*0.18;
+    }
+  }
+
+  // coral glow light follows depth a little
+  glow.position.y = -18 - scrollP*10;
+  glow.intensity = 1.6 + Math.sin(t*1.7)*0.5;
+
+  renderer.render(scene, camera);
+}
+tick();
+</script>
+</body>
+</html>
